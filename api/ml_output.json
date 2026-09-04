@@ -1,0 +1,51 @@
+{
+  "engine": "GreenLab Python ML Engine v2.0",
+  "generated": "2026-07-03T21:32:06.697360",
+  "analytics": {
+    "mean_energy_kwh": 86.5,
+    "median_energy_kwh": 103.42,
+    "max_energy_kwh": 109.96,
+    "min_energy_kwh": 33.66,
+    "variance_energy": 895.45,
+    "std_dev_energy": 29.92,
+    "overnight_waste_kwh": 460.61,
+    "weekend_waste_kwh": 303.7,
+    "model_rmse": 0.0757,
+    "model_r2": 0.9993,
+    "waste_patterns": [
+      {
+        "pattern": "Overnight Idle (9PM\u20137AM)",
+        "detected_time": "21:00\u201307:00",
+        "waste_kwh": 15.35,
+        "severity": "High"
+      },
+      {
+        "pattern": "Weekend Lab Inactivity",
+        "detected_time": "Saturday & Sunday",
+        "waste_kwh": 10.12,
+        "severity": "Medium"
+      }
+    ]
+  },
+  "prediction": {
+    "model_used": "Random Forest Regressor (200 trees, depth=12)",
+    "model_r2_score": 0.9993,
+    "model_rmse": 0.0757,
+    "predicted_tomorrow_energy_before_kwh": 106.77,
+    "predicted_tomorrow_energy_after_kwh": 95.38,
+    "predicted_tomorrow_cost_before_bdt": 1281.25,
+    "predicted_tomorrow_cost_after_bdt": 1144.6,
+    "predicted_tomorrow_co2_before_kg": 58.72,
+    "predicted_tomorrow_co2_after_kg": 52.46,
+    "expected_savings_percent": 10.67,
+    "expected_cost_savings_bdt": 136.65
+  },
+  "summary_30d": {
+    "total_kwh_before": 2595.04,
+    "total_kwh_after": 2007.43,
+    "total_kwh_saved": 587.61,
+    "saving_pct": 22.64,
+    "cost_saved_bdt": 7051.26,
+    "co2_prevented_kg": 323.19
+  }
+}

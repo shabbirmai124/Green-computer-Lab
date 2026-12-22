@@ -57,18 +57,25 @@
         <li class="nav-item <%= (currentPage === 'settings.php') ? 'active' : '' %>">
             <a href="/settings.php"><i class="fa-solid fa-gear nav-icon"></i> Settings</a>
         </li>
+        <li class="nav-item <%= (currentPage === 'account.php' || currentPage === 'login.php') ? 'active' : '' %>">
+            <a href="<%= isLoggedIn ? '/account.php' : '/login.php' %>">
+                <i class="fa-solid fa-shield-halved nav-icon"></i> <%= isLoggedIn ? 'Account & 2FA' : 'Sign In' %>
+            </a>
+        </li>
     </ul>
 
     <div class="sidebar-footer">
-        <div class="d-flex align-items-center justify-content-between">
-            <div>
-                <strong style="color:var(--text-primary); display:block; font-size:0.8rem;"><%= currentUser?.name || 'Guest' %></strong>
-                <span style="font-size:0.65rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em;"><%= currentUser?.role || 'guest' %></span>
-            </div>
+        <div class="d-flex align-items-center justify-content-between gap-2">
+            <a href="<%= isLoggedIn ? '/account.php' : '/login.php' %>" style="text-decoration:none; min-width:0;">
+                <strong class="text-truncate" style="color:var(--text-primary); display:block; font-size:0.8rem;"><%= currentUser?.name || 'Guest' %></strong>
+                <span style="font-size:0.65rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em;">
+                    <%= (currentUser?.role || 'guest').replace('_', ' ') %><%= currentUser?.totpEnabled ? ' • 2FA' : '' %>
+                </span>
+            </a>
             <% if (isLoggedIn) { %>
-                <a href="/logout.php" style="color:var(--red-subtle);" title="Logout"><i class="fa-solid fa-arrow-right-from-bracket"></i></a>
+                <a href="/logout.php" style="color:var(--red-subtle);" title="Sign out"><i class="fa-solid fa-arrow-right-from-bracket"></i></a>
             <% } else { %>
-                <a href="/login.php" style="color:var(--green-subtle);" title="Login"><i class="fa-solid fa-arrow-right-to-bracket"></i></a>
+                <a href="/login.php" style="color:var(--green-subtle);" title="Sign in"><i class="fa-solid fa-arrow-right-to-bracket"></i></a>
             <% } %>
         </div>
     </div>

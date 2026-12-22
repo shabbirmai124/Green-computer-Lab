@@ -1,0 +1,286 @@
+<%- include('partials/header') %>
+
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+    <div>
+        <h2 class="fw-bold mb-0" style="font-size:1.35rem; letter-spacing:-0.02em;">Account &amp; Security Center</h2>
+        <p class="text-secondary mb-0" style="font-size:0.8rem;">Manage your profile, password, Two-Factor Authenticator (TOTP), and session activity</p>
+    </div>
+    <a href="/logout.php" class="btn btn-outline-light btn-sm px-3" style="font-size:0.8rem; border-color:var(--border-color);">
+        <i class="fa-solid fa-arrow-right-from-bracket me-1"></i> Sign Out
+    </a>
+</div>
+
+<% if (typeof msg !== 'undefined' && msg) { %>
+    <div class="auth-alert auth-alert-success mb-3" role="status">
+        <i class="fa-solid fa-circle-check"></i>
+        <span><%= msg %></span>
+    </div>
+<% } %>
+<% if (typeof error !== 'undefined' && error) { %>
+    <div class="auth-alert auth-alert-danger mb-3" role="alert">
+        <i class="fa-solid fa-circle-exclamation"></i>
+        <span><%= error %></span>
+    </div>
+<% } %>
+
+<!-- Account Summary Row -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="glass-card metric-card h-100">
+            <div class="metric-icon-box blue"><i class="fa-solid fa-user-shield"></i></div>
+            <div class="min-w-0">
+                <div class="fw-bold text-truncate" style="font-size:1rem;"><%= account.name %></div>
+                <div class="metric-label text-truncate"><%= account.email %></div>
+                <span class="badge-state active mt-1 d-inline-block"><%= account.role.replace('_', ' ') %></span>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="glass-card metric-card h-100">
+            <div class="metric-icon-box <%= account.totpEnabled ? 'green' : 'amber' %>">
+                <i class="fa-solid fa-mobile-screen-button"></i>
+            </div>
+            <div>
+                <div class="fw-bold" style="font-size:1rem;">
+                    <%= account.totpEnabled ? '2FA Enabled' : '2FA Not Enabled' %>
+                </div>
+                <div class="metric-label">
+                    <%= account.totpEnabled
+                        ? remainingRecoveryCodes + ' backup recovery code(s) remaining'
+                        : 'Protect sign-in with an authenticator app' %>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="glass-card metric-card h-100">
+            <div class="metric-icon-box <%= account.hasPassword ? 'green' : 'amber' %>">
+                <i class="fa-solid fa-key"></i>
+            </div>
+            <div>
+                <div class="fw-bold" style="font-size:1rem;">
+                    <%= account.hasPassword ? 'Password Active' : 'No Password Set' %>
+                </div>
+                <div class="metric-label">
+                    <%= account.hasPassword
+                        ? 'Bcrypt salted password hash verified server-side'
+                        : 'Add a password below for direct email sign-in' %>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- One-Time Recovery Codes Banner -->
+<% if (recoveryCodes && recoveryCodes.length > 0) { %>
+    <div class="glass-card mb-4" style="border-color: var(--green-subtle);">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+            <div class="section-title mb-0 border-0 pb-0" style="color:var(--green-subtle);">
+                <i class="fa-solid fa-life-ring me-1"></i> Save Your One-Time Backup Recovery Codes
+            </div>
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-outline-light btn-sm" style="font-size:0.75rem;" onclick="copyRecoveryCodes()">
+                    <i class="fa-regular fa-copy me-1"></i> Copy All
+                </button>
+                <form method="POST" action="/account/2fa/dismiss-codes">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <button type="submit" class="btn btn-outline-secondary btn-sm" style="font-size:0.75rem;">
+                        I Saved Them
+                    </button>
+                </form>
+            </div>
+        </div>
+        <p class="text-secondary mb-3" style="font-size:0.8rem;">
+            Store these codes somewhere safe. Each code works once if you lose access to your authenticator app. They are hashed on the server and will not be shown again.
+        </p>
+        <div class="recovery-grid" id="recoveryCodesGrid">
+            <% recoveryCodes.forEach(function(code) { %>
+                <div class="recovery-chip font-monospace"><%= code %></div>
+            <% }); %>
+        </div>
+    </div>
+<% } %>
+
+<div class="row g-3 mb-4">
+    <!-- Two-Factor Authenticator Card -->
+    <div class="col-lg-7">
+        <div class="glass-card h-100">
+            <div class="section-title"><i class="fa-solid fa-shield-halved me-1"></i> Two-Factor Authenticator (TOTP / RFC 6238)</div>
+
+            <% if (account.totpEnabled) { %>
+                <div class="auth-alert auth-alert-success mb-3">
+                    <i class="fa-solid fa-circle-check"></i>
+                    <span>Your account is protected with a live 6-digit authenticator app code on every sign-in.</span>
+                </div>
+
+                <form method="POST" action="/account/2fa/disable" class="mt-3">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="auth-label" for="disable2faCode">6-Digit Code or Recovery Code</label>
+                            <input type="text" id="disable2faCode" name="code" class="form-control auth-input font-monospace" placeholder="123456" required>
+                        </div>
+                        <% if (account.hasPassword) { %>
+                            <div class="col-md-6">
+                                <label class="auth-label" for="disable2faPw">Current Password</label>
+                                <input type="password" id="disable2faPw" name="current_password" class="form-control auth-input" placeholder="Confirm password" required>
+                            </div>
+                        <% } %>
+                    </div>
+                    <button type="submit" class="btn btn-outline-danger btn-sm px-3" style="font-size:0.8rem;">
+                        <i class="fa-solid fa-ban me-1"></i> Disable Two-Factor Authentication
+                    </button>
+                </form>
+            <% } else if (setupData) { %>
+                <div class="row g-3 align-items-center">
+                    <div class="col-sm-auto text-center">
+                        <div class="qr-frame">
+                            <img src="<%= setupData.qrDataUrl %>" alt="Scan this QR code with your authenticator app" width="196" height="196">
+                        </div>
+                        <div class="auth-hint mt-2">Generated locally (never leaves server)</div>
+                    </div>
+                    <div class="col-sm">
+                        <div class="mb-3">
+                            <label class="auth-label">1. Scan with Authenticator App</label>
+                            <p class="text-secondary mb-2" style="font-size:0.78rem; line-height:1.5;">
+                                Open Google Authenticator, Authy, 1Password, or Microsoft Authenticator and scan the QR code — or enter this setup key manually:
+                            </p>
+                            <div class="d-flex align-items-center gap-2">
+                                <code class="secret-key-box flex-grow-1" id="totpSecretText"><%= setupData.secretGrouped %></code>
+                                <button type="button" class="btn btn-outline-light btn-sm" onclick="copyTotpSecret()" title="Copy setup key">
+                                    <i class="fa-regular fa-copy"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <form method="POST" action="/account/2fa/enable">
+                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                            <label class="auth-label" for="verifySetupCode">2. Enter 6-Digit Verification Code</label>
+                            <div class="d-flex gap-2">
+                                <input
+                                    type="text"
+                                    id="verifySetupCode"
+                                    name="code"
+                                    inputmode="numeric"
+                                    maxlength="6"
+                                    class="form-control auth-input font-monospace text-center"
+                                    placeholder="000000"
+                                    style="letter-spacing:0.25em; max-width:160px;"
+                                    required
+                                >
+                                <button type="submit" class="btn-eco px-3">
+                                    <i class="fa-solid fa-check me-1"></i> Activate 2FA
+                                </button>
+                            </div>
+                        </form>
+
+                        <form method="POST" action="/account/2fa/cancel" class="mt-2">
+                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                            <button type="submit" class="auth-link-btn">Cancel setup</button>
+                        </form>
+                    </div>
+                </div>
+            <% } else { %>
+                <p class="text-secondary mb-3" style="font-size:0.84rem; line-height:1.6;">
+                    Add a second layer of protection using any standard TOTP authenticator app (Google Authenticator, Authy, Microsoft Authenticator, or 1Password). QR codes are generated privately on this server.
+                </p>
+                <form method="POST" action="/account/2fa/setup">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <button type="submit" class="btn-eco px-4 py-2">
+                        <i class="fa-solid fa-qrcode me-1"></i> Set Up Authenticator
+                    </button>
+                </form>
+            <% } %>
+        </div>
+    </div>
+
+    <!-- Password Management Card -->
+    <div class="col-lg-5">
+        <div class="glass-card h-100">
+            <div class="section-title"><i class="fa-solid fa-lock me-1"></i> <%= account.hasPassword ? 'Change Password' : 'Set Account Password' %></div>
+            <form method="POST" action="/account/password">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+                <% if (account.hasPassword) { %>
+                    <div class="mb-3">
+                        <label class="auth-label" for="pwCurrent">Current Password</label>
+                        <input type="password" id="pwCurrent" name="current_password" class="form-control auth-input" placeholder="Enter current password" autocomplete="current-password" required>
+                    </div>
+                <% } %>
+
+                <div class="mb-3">
+                    <label class="auth-label" for="pwNew">New Password</label>
+                    <input type="password" id="pwNew" name="new_password" class="form-control auth-input" placeholder="8+ chars, letters & numbers" autocomplete="new-password" required>
+                </div>
+
+                <div class="mb-3">
+                    <label class="auth-label" for="pwConfirm">Confirm New Password</label>
+                    <input type="password" id="pwConfirm" name="confirm_password" class="form-control auth-input" placeholder="Re-enter new password" autocomplete="new-password" required>
+                </div>
+
+                <button type="submit" class="btn-eco w-100 justify-content-center py-2">
+                    <i class="fa-solid fa-floppy-disk me-1"></i> Save Password
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Security Activity -->
+<div class="glass-card">
+    <div class="section-title"><i class="fa-solid fa-clock-rotate-left me-1"></i> Recent Security Activity</div>
+    <% if (!auditLogs || auditLogs.length === 0) { %>
+        <p class="text-muted mb-0" style="font-size:0.82rem;">No security events recorded yet for this session.</p>
+    <% } else { %>
+        <div class="table-responsive">
+            <table class="eco-table">
+                <thead>
+                    <tr>
+                        <th>Event</th>
+                        <th>Account</th>
+                        <th>Status</th>
+                        <th>Source</th>
+                        <th>Timestamp</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% auditLogs.forEach(function(item) { %>
+                        <tr>
+                            <td style="font-size:0.82rem;"><%= item.action %></td>
+                            <td class="font-monospace" style="font-size:0.75rem; color:var(--text-secondary);"><%= item.email || '-' %></td>
+                            <td>
+                                <span class="badge-state <%= item.status === 'success' ? 'active' : (item.status === 'warning' ? 'idle' : 'sleep') %>">
+                                    <%= item.status %>
+                                </span>
+                            </td>
+                            <td class="font-monospace" style="font-size:0.72rem; color:var(--text-muted);"><%= item.ip %></td>
+                            <td class="font-monospace" style="font-size:0.72rem; color:var(--text-muted);"><%= formatDateFull(item.timestamp) %></td>
+                        </tr>
+                    <% }); %>
+                </tbody>
+            </table>
+        </div>
+    <% } %>
+</div>
+
+<script>
+function copyText(text, successMsg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+            if (window.showGreenLabToast) window.showGreenLabToast(successMsg);
+        }).catch(() => {});
+    }
+}
+
+function copyTotpSecret() {
+    const el = document.getElementById('totpSecretText');
+    if (el) copyText(el.textContent.replace(/\s+/g, ''), 'Authenticator setup key copied to clipboard.');
+}
+
+function copyRecoveryCodes() {
+    const codes = Array.from(document.querySelectorAll('#recoveryCodesGrid .recovery-chip')).map(el => el.textContent.trim());
+    if (codes.length > 0) copyText(codes.join('\n'), 'All backup recovery codes copied.');
+}
+</script>
+
+<%- include('partials/footer') %>

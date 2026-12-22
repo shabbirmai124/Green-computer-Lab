@@ -17,6 +17,7 @@
         <div class="glass-card">
             <div class="section-title">Configuration Parameters</div>
             <form method="POST" action="/settings.php">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                 <div class="row g-3 mb-3">
                     <div class="col-md-6">
                         <label class="form-label" style="font-size:0.78rem; color:var(--text-muted);"><i class="fa-solid fa-bangladeshi-taka-sign me-1"></i> Electricity Rate (BDT/kWh)</label>

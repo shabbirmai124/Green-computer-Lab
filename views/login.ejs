@@ -1,84 +1,467 @@
 <%- include('partials/header') %>
 
-<div class="row justify-content-center my-5">
-    <div class="col-md-6 col-lg-5">
-        <div class="glass-card" style="padding: 2.5rem 2rem;">
-
-            <!-- Logo & Title -->
-            <div class="text-center mb-4">
-                <img src="https://img.icons8.com/fluency/48/leaf.png" alt="GreenLab Logo" style="height: 52px; margin-bottom: 0.75rem;">
-                <h3 style="font-weight: 700; letter-spacing: -0.02em; font-size: 1.25rem; color: var(--text-primary); margin-bottom: 0.25rem;">
-                    <i class="fa-solid fa-lock" style="font-size: 0.85rem; opacity: 0.5; margin-right: 6px;"></i>Sandbox Login
-                </h3>
-                <p style="font-size: 0.78rem; color: var(--text-muted); margin: 0;">
-                    Isolated local demo mode — no real accounts or external services
+<div class="auth-shell">
+    <div class="auth-card glass-card">
+        <!-- Brand Header -->
+        <div class="auth-brand">
+            <div class="auth-shield-mark">
+                <i class="fa-solid <%= activeTab === '2fa' ? 'fa-mobile-screen-button' : 'fa-shield-halved' %>"></i>
+            </div>
+            <div>
+                <h1 class="auth-title">
+                    <%= activeTab === '2fa' ? 'Two-Factor Verification' : 'GreenLab Authenticator' %>
+                </h1>
+                <p class="auth-subtitle">
+                    <%= activeTab === '2fa'
+                        ? 'Verify your identity for ' + pending2faEmail
+                        : 'Secure access to the 50-PC energy monitoring console' %>
                 </p>
             </div>
+        </div>
 
-            <!-- Error Alert -->
-            <% if (message) { %>
-                <div class="alert alert-danger py-2 d-flex align-items-center" style="font-size: 0.8rem; border-radius: 6px; background: rgba(220,53,69,0.1); border: 1px solid rgba(220,53,69,0.25); color: #f87171;">
-                    <i class="fa-solid fa-triangle-exclamation me-2" style="font-size: 0.85rem;"></i>
-                    <%= message %>
-                </div>
-            <% } %>
-
-            <!-- One-Click Isolated Demo Roles (no hardcoded passwords) -->
-            <div class="mb-4" style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: 8px; padding: 1rem 1.15rem;">
-                <div style="font-size: 0.78rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 0.65rem;">
-                    <i class="fa-solid fa-shield-halved" style="font-size: 0.7rem; opacity: 0.6; margin-right: 5px;"></i>Enter Synthetic Demo Session
-                </div>
-                <div class="d-grid gap-2">
-                    <% demoUsers.forEach(function(u) { %>
-                        <form method="POST" action="/login/demo">
-                            <input type="hidden" name="role" value="<%= u.role %>">
-                            <button type="submit" class="btn btn-outline-light w-100 d-flex align-items-center justify-content-between py-2 px-3" style="font-size: 0.8rem; border-radius: 6px; border-color: var(--border-color);">
-                                <span>
-                                    <i class="fa-solid <%= u.role === 'admin' ? 'fa-shield-halved' : (u.role === 'lab_assistant' ? 'fa-flask' : 'fa-eye') %> me-2" style="opacity:0.7;"></i>
-                                    <%= u.name %>
-                                </span>
-                                <span class="font-monospace" style="font-size: 0.7rem; color: var(--text-muted);"><%= u.email %></span>
-                            </button>
-                        </form>
-                    <% }); %>
-                </div>
-                <p class="mt-2 mb-0" style="font-size: 0.7rem; color: var(--text-muted); line-height: 1.5;">
-                    Uses reserved <code>.example</code> addresses and in-memory synthetic data only. No hardcoded passwords or real services are used.
-                </p>
+        <!-- Inline Status Alerts -->
+        <% if (typeof error !== 'undefined' && error) { %>
+            <div class="auth-alert auth-alert-danger" role="alert">
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span><%= error %></span>
             </div>
+        <% } %>
+        <% if (typeof success !== 'undefined' && success) { %>
+            <div class="auth-alert auth-alert-success" role="status">
+                <i class="fa-solid fa-circle-check"></i>
+                <span><%= success %></span>
+            </div>
+        <% } %>
+        <% if (typeof message !== 'undefined' && message) { %>
+            <div class="auth-alert auth-alert-info" role="status">
+                <i class="fa-solid fa-circle-info"></i>
+                <span><%= message %></span>
+            </div>
+        <% } %>
 
-            <% if (demoPasswordLoginEnabled) { %>
-                <!-- Optional Password Form (only shown when DEMO_PASSWORD env var is configured) -->
-                <form method="POST" action="/login.php">
-                    <div class="mb-3">
-                        <label class="form-label" style="font-size: 0.78rem; color: var(--text-muted); font-weight: 500; letter-spacing: 0.02em;">
-                            <i class="fa-solid fa-envelope" style="font-size: 0.7rem; opacity: 0.5; margin-right: 4px;"></i>Demo Email Address
-                        </label>
-                        <input type="email" name="email" class="form-control bg-dark text-light border-secondary" required
-                               placeholder="admin@greenlab.example"
-                               style="font-size: 0.85rem; padding: 0.6rem 0.85rem; border-radius: 6px;">
+        <% if (activeTab === '2fa') { %>
+            <!-- Two-Factor Verification Step -->
+            <div class="auth-panel">
+                <div class="auth-mode-switch mb-3">
+                    <button type="button" class="auth-mode-btn active" id="btnModeTotp" onclick="setTwoFaMode('totp')">
+                        <i class="fa-solid fa-key me-1"></i> Authenticator Code
+                    </button>
+                    <button type="button" class="auth-mode-btn" id="btnModeRecovery" onclick="setTwoFaMode('recovery')">
+                        <i class="fa-solid fa-life-ring me-1"></i> Recovery Code
+                    </button>
+                </div>
+
+                <form method="POST" action="/login/verify-2fa" id="twoFaForm" autocomplete="off">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <input type="hidden" name="mode" id="twoFaModeInput" value="totp">
+                    <input type="hidden" name="code" id="twoFaCombinedCode" value="">
+
+                    <div id="totpModeBox">
+                        <label class="auth-label text-center d-block mb-2">Enter 6-digit code from your authenticator app</label>
+                        <div class="otp-grid" id="otpDigitGrid" aria-label="6-digit authenticator code">
+                            <input type="text" inputmode="numeric" maxlength="1" class="otp-digit" aria-label="Digit 1" autocomplete="one-time-code">
+                            <input type="text" inputmode="numeric" maxlength="1" class="otp-digit" aria-label="Digit 2">
+                            <input type="text" inputmode="numeric" maxlength="1" class="otp-digit" aria-label="Digit 3">
+                            <input type="text" inputmode="numeric" maxlength="1" class="otp-digit" aria-label="Digit 4">
+                            <input type="text" inputmode="numeric" maxlength="1" class="otp-digit" aria-label="Digit 5">
+                            <input type="text" inputmode="numeric" maxlength="1" class="otp-digit" aria-label="Digit 6">
+                        </div>
+                        <p class="auth-hint text-center mt-2 mb-3">
+                            Codes refresh every 30 seconds in Google Authenticator, Authy, or Microsoft Authenticator.
+                        </p>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label" style="font-size: 0.78rem; color: var(--text-muted); font-weight: 500; letter-spacing: 0.02em;">
-                            <i class="fa-solid fa-key" style="font-size: 0.7rem; opacity: 0.5; margin-right: 4px;"></i>Password
-                        </label>
-                        <input type="password" name="password" class="form-control bg-dark text-light border-secondary" required
-                               placeholder="••••••••"
-                               style="font-size: 0.85rem; padding: 0.6rem 0.85rem; border-radius: 6px;">
+
+                    <div id="recoveryModeBox" class="d-none">
+                        <label class="auth-label" for="recoveryCodeField">Single-use backup recovery code</label>
+                        <input
+                            type="text"
+                            id="recoveryCodeField"
+                            class="form-control auth-input font-monospace text-uppercase"
+                            placeholder="XXXX-XXXX"
+                            maxlength="12"
+                        >
+                        <p class="auth-hint mt-2 mb-3">
+                            Each backup recovery code can only be used once to sign in.
+                        </p>
                     </div>
-                    <button type="submit" class="btn-eco w-100 justify-content-center py-2 mb-2" style="font-size: 0.85rem; font-weight: 600; border-radius: 6px;">
-                        <i class="fa-solid fa-right-to-bracket me-2"></i>Log In
+
+                    <button type="submit" class="btn-eco w-100 justify-content-center py-2 auth-submit-btn">
+                        <i class="fa-solid fa-shield-halved me-1"></i> Verify &amp; Continue
                     </button>
                 </form>
-            <% } %>
 
-            <!-- Footer Note -->
-            <div class="text-center mt-3" style="font-size: 0.7rem; color: var(--text-muted); opacity: 0.5;">
-                <i class="fa-solid fa-bolt" style="font-size: 0.6rem; margin-right: 3px;"></i>GreenLab Power Analysis System
+                <form method="POST" action="/login/cancel-2fa" class="mt-2">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <button type="submit" class="auth-link-btn w-100">
+                        <i class="fa-solid fa-arrow-left me-1"></i> Cancel and return to Sign In
+                    </button>
+                </form>
+            </div>
+        <% } else { %>
+            <!-- Segmented Tabs -->
+            <div class="auth-tabs" role="tablist">
+                <button type="button" role="tab" class="auth-tab <%= activeTab === 'signin' ? 'active' : '' %>" data-tab="signin" onclick="switchAuthTab('signin')">
+                    Sign In
+                </button>
+                <button type="button" role="tab" class="auth-tab <%= activeTab === 'register' ? 'active' : '' %>" data-tab="register" onclick="switchAuthTab('register')">
+                    Create Account
+                </button>
+                <% if (firstRunAdminAvailable) { %>
+                    <button type="button" role="tab" class="auth-tab <%= activeTab === 'setup' ? 'active' : '' %>" data-tab="setup" onclick="switchAuthTab('setup')">
+                        Admin Setup
+                    </button>
+                <% } %>
             </div>
 
-        </div>
+            <!-- Tab: Sign In -->
+            <div id="tab-signin" class="auth-tab-pane <%= activeTab === 'signin' ? 'active' : '' %>">
+                <form method="POST" action="/login.php" novalidate id="signInForm">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+                    <div class="mb-3">
+                        <label class="auth-label" for="loginEmail">Email Address</label>
+                        <div class="auth-input-wrap">
+                            <i class="fa-regular fa-envelope auth-input-icon"></i>
+                            <input
+                                type="email"
+                                id="loginEmail"
+                                name="email"
+                                value="<%= emailValue || '' %>"
+                                class="form-control auth-input"
+                                placeholder="name@example.com"
+                                autocomplete="email"
+                                required
+                            >
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="auth-label" for="loginPassword">Password</label>
+                        <div class="auth-input-wrap">
+                            <i class="fa-solid fa-lock auth-input-icon"></i>
+                            <input
+                                type="password"
+                                id="loginPassword"
+                                name="password"
+                                class="form-control auth-input has-toggle"
+                                placeholder="Enter your password"
+                                autocomplete="current-password"
+                                required
+                            >
+                            <button type="button" class="auth-pw-toggle" onclick="togglePassword('loginPassword', this)" aria-label="Show password">
+                                <i class="fa-regular fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-eco w-100 justify-content-center py-2 auth-submit-btn">
+                        <i class="fa-solid fa-right-to-bracket me-1"></i> Sign In
+                    </button>
+                </form>
+            </div>
+
+            <!-- Tab: Create Account -->
+            <div id="tab-register" class="auth-tab-pane <%= activeTab === 'register' ? 'active' : '' %>">
+                <form method="POST" action="/login/register" novalidate id="registerForm">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+                    <div class="mb-3">
+                        <label class="auth-label" for="regName">Full Name</label>
+                        <div class="auth-input-wrap">
+                            <i class="fa-regular fa-user auth-input-icon"></i>
+                            <input
+                                type="text"
+                                id="regName"
+                                name="name"
+                                value="<%= nameValue || '' %>"
+                                class="form-control auth-input"
+                                placeholder="Alex Rahman"
+                                minlength="2"
+                                maxlength="60"
+                                autocomplete="name"
+                                required
+                            >
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="auth-label" for="regEmail">Email Address</label>
+                        <div class="auth-input-wrap">
+                            <i class="fa-regular fa-envelope auth-input-icon"></i>
+                            <input
+                                type="email"
+                                id="regEmail"
+                                name="email"
+                                value="<%= activeTab === 'register' ? (emailValue || '') : '' %>"
+                                class="form-control auth-input"
+                                placeholder="student@example.com"
+                                autocomplete="email"
+                                required
+                            >
+                        </div>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="auth-label" for="regPassword">Password</label>
+                        <div class="auth-input-wrap">
+                            <i class="fa-solid fa-lock auth-input-icon"></i>
+                            <input
+                                type="password"
+                                id="regPassword"
+                                name="password"
+                                class="form-control auth-input has-toggle"
+                                placeholder="Minimum 8 characters"
+                                autocomplete="new-password"
+                                oninput="updateStrengthMeter('regPassword', 'regStrength')"
+                                required
+                            >
+                            <button type="button" class="auth-pw-toggle" onclick="togglePassword('regPassword', this)" aria-label="Show password">
+                                <i class="fa-regular fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="pw-checklist mb-3" id="regStrength">
+                        <span data-rule="len"><i class="fa-regular fa-circle"></i> 8+ chars</span>
+                        <span data-rule="letter"><i class="fa-regular fa-circle"></i> Letters</span>
+                        <span data-rule="num"><i class="fa-regular fa-circle"></i> Numbers</span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="auth-label" for="regConfirm">Confirm Password</label>
+                        <div class="auth-input-wrap">
+                            <i class="fa-solid fa-check-double auth-input-icon"></i>
+                            <input
+                                type="password"
+                                id="regConfirm"
+                                name="confirm_password"
+                                class="form-control auth-input has-toggle"
+                                placeholder="Re-enter password"
+                                autocomplete="new-password"
+                                required
+                            >
+                            <button type="button" class="auth-pw-toggle" onclick="togglePassword('regConfirm', this)" aria-label="Show password">
+                                <i class="fa-regular fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-eco w-100 justify-content-center py-2 auth-submit-btn">
+                        <i class="fa-solid fa-user-plus me-1"></i> Create Student Account
+                    </button>
+                </form>
+            </div>
+
+            <% if (firstRunAdminAvailable) { %>
+                <!-- Tab: First-Run Admin Setup -->
+                <div id="tab-setup" class="auth-tab-pane <%= activeTab === 'setup' ? 'active' : '' %>">
+                    <div class="auth-alert auth-alert-info mb-3">
+                        <i class="fa-solid fa-key"></i>
+                        <span>One-time setup: choose a password for <strong><%= demoUsers.find(u => u.role === 'admin')?.email || 'admin@greenlab.example' %></strong>. This form locks permanently after setup.</span>
+                    </div>
+
+                    <form method="POST" action="/account/setup-admin" novalidate>
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+                        <div class="mb-2">
+                            <label class="auth-label" for="adminSetupPw">New Admin Password</label>
+                            <div class="auth-input-wrap">
+                                <i class="fa-solid fa-lock auth-input-icon"></i>
+                                <input
+                                    type="password"
+                                    id="adminSetupPw"
+                                    name="password"
+                                    class="form-control auth-input has-toggle"
+                                    placeholder="Strong password (8+ chars)"
+                                    autocomplete="new-password"
+                                    oninput="updateStrengthMeter('adminSetupPw', 'adminStrength')"
+                                    required
+                                >
+                                <button type="button" class="auth-pw-toggle" onclick="togglePassword('adminSetupPw', this)" aria-label="Show password">
+                                    <i class="fa-regular fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="pw-checklist mb-3" id="adminStrength">
+                            <span data-rule="len"><i class="fa-regular fa-circle"></i> 8+ chars</span>
+                            <span data-rule="letter"><i class="fa-regular fa-circle"></i> Letters</span>
+                            <span data-rule="num"><i class="fa-regular fa-circle"></i> Numbers</span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="auth-label" for="adminSetupConfirm">Confirm Admin Password</label>
+                            <div class="auth-input-wrap">
+                                <i class="fa-solid fa-check-double auth-input-icon"></i>
+                                <input
+                                    type="password"
+                                    id="adminSetupConfirm"
+                                    name="confirm_password"
+                                    class="form-control auth-input has-toggle"
+                                    placeholder="Re-enter admin password"
+                                    autocomplete="new-password"
+                                    required
+                                >
+                                <button type="button" class="auth-pw-toggle" onclick="togglePassword('adminSetupConfirm', this)" aria-label="Show password">
+                                    <i class="fa-regular fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn-eco w-100 justify-content-center py-2 auth-submit-btn">
+                            <i class="fa-solid fa-shield-halved me-1"></i> Claim Admin Account
+                        </button>
+                    </form>
+                </div>
+            <% } %>
+
+            <!-- Divider -->
+            <div class="auth-divider"><span>Quick Demo Access</span></div>
+
+            <!-- Role Switcher -->
+            <div class="d-grid gap-2">
+                <% demoUsers.forEach(function(u) { %>
+                    <form method="POST" action="/login/demo">
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                        <input type="hidden" name="role" value="<%= u.role %>">
+                        <button type="submit" class="auth-role-btn w-100">
+                            <span class="d-flex align-items-center gap-2">
+                                <span class="auth-role-icon">
+                                    <i class="fa-solid <%= u.role === 'admin' ? 'fa-shield-halved' : (u.role === 'lab_assistant' ? 'fa-flask' : 'fa-eye') %>"></i>
+                                </span>
+                                <span class="text-start">
+                                    <span class="d-block auth-role-name"><%= u.name %></span>
+                                    <span class="d-block auth-role-email"><%= u.email %></span>
+                                </span>
+                            </span>
+                            <span class="d-flex align-items-center gap-2">
+                                <% if (u.totpEnabled) { %>
+                                    <span class="badge-state sleep">2FA</span>
+                                <% } %>
+                                <i class="fa-solid fa-chevron-right auth-role-arrow"></i>
+                            </span>
+                        </button>
+                    </form>
+                <% }); %>
+            </div>
+
+            <div class="auth-footer-note">
+                <i class="fa-solid fa-lock"></i>
+                Protected with hashed passwords, CSRF tokens, rate limiting &amp; optional TOTP 2FA.
+            </div>
+        <% } %>
     </div>
 </div>
+
+<script>
+function switchAuthTab(tabName) {
+    document.querySelectorAll('.auth-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
+    });
+    document.querySelectorAll('.auth-tab-pane').forEach(pane => {
+        pane.classList.toggle('active', pane.id === 'tab-' + tabName);
+    });
+}
+
+function togglePassword(inputId, btn) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    const isPassword = input.type === 'password';
+    input.type = isPassword ? 'text' : 'password';
+    btn.setAttribute('aria-label', isPassword ? 'Hide password' : 'Show password');
+    btn.innerHTML = isPassword
+        ? '<i class="fa-regular fa-eye-slash"></i>'
+        : '<i class="fa-regular fa-eye"></i>';
+}
+
+function updateStrengthMeter(inputId, checklistId) {
+    const pw = (document.getElementById(inputId)?.value || '');
+    const wrap = document.getElementById(checklistId);
+    if (!wrap) return;
+    const rules = {
+        len: pw.length >= 8,
+        letter: /[a-zA-Z]/.test(pw),
+        num: /\d/.test(pw)
+    };
+    Object.keys(rules).forEach(key => {
+        const el = wrap.querySelector('[data-rule="' + key + '"]');
+        if (!el) return;
+        el.classList.toggle('passed', rules[key]);
+        const icon = el.querySelector('i');
+        if (icon) {
+            icon.className = rules[key] ? 'fa-solid fa-circle-check' : 'fa-regular fa-circle';
+        }
+    });
+}
+
+function setTwoFaMode(mode) {
+    const modeInput = document.getElementById('twoFaModeInput');
+    const totpBox = document.getElementById('totpModeBox');
+    const recBox = document.getElementById('recoveryModeBox');
+    const btnTotp = document.getElementById('btnModeTotp');
+    const btnRec = document.getElementById('btnModeRecovery');
+    if (!modeInput || !totpBox || !recBox) return;
+
+    modeInput.value = mode;
+    const isTotp = mode === 'totp';
+    totpBox.classList.toggle('d-none', !isTotp);
+    recBox.classList.toggle('d-none', isTotp);
+    btnTotp.classList.toggle('active', isTotp);
+    btnRec.classList.toggle('active', !isTotp);
+
+    if (isTotp) {
+        const first = document.querySelector('#otpDigitGrid .otp-digit');
+        if (first) first.focus();
+    } else {
+        const recField = document.getElementById('recoveryCodeField');
+        if (recField) recField.focus();
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const digits = Array.from(document.querySelectorAll('#otpDigitGrid .otp-digit'));
+    const twoFaForm = document.getElementById('twoFaForm');
+    const combinedInput = document.getElementById('twoFaCombinedCode');
+    const recoveryField = document.getElementById('recoveryCodeField');
+
+    if (digits.length === 6) {
+        digits[0].focus();
+        digits.forEach((input, idx) => {
+            input.addEventListener('input', () => {
+                input.value = input.value.replace(/\D/g, '').slice(0, 1);
+                if (input.value && idx < digits.length - 1) {
+                    digits[idx + 1].focus();
+                }
+            });
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Backspace' && !input.value && idx > 0) {
+                    digits[idx - 1].focus();
+                }
+            });
+            input.addEventListener('paste', (e) => {
+                const pasted = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '').slice(0, 6);
+                if (!pasted) return;
+                e.preventDefault();
+                pasted.split('').forEach((ch, i) => {
+                    if (digits[i]) digits[i].value = ch;
+                });
+                const nextIdx = Math.min(pasted.length, digits.length - 1);
+                digits[nextIdx].focus();
+            });
+        });
+    }
+
+    if (twoFaForm && combinedInput) {
+        twoFaForm.addEventListener('submit', () => {
+            const mode = document.getElementById('twoFaModeInput')?.value || 'totp';
+            if (mode === 'recovery' && recoveryField) {
+                combinedInput.value = recoveryField.value.trim();
+            } else {
+                combinedInput.value = digits.map(d => d.value).join('');
+            }
+        });
+    }
+});
+</script>
 
 <%- include('partials/footer') %>

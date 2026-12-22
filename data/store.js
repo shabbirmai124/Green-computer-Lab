@@ -13,6 +13,10 @@ const configuredDemoPassword = process.env.DEMO_PASSWORD ? String(process.env.DE
 const demoPasswordHash = configuredDemoPassword ? bcrypt.hashSync(configuredDemoPassword, 10) : null;
 
 export const demoPasswordLoginEnabled = Boolean(demoPasswordHash);
+const adminClaimState = {
+  claimed: false,
+  claimedAt: null
+};
 
 export const users = [
   {
@@ -20,23 +24,136 @@ export const users = [
     name: 'Demo Administrator',
     email: process.env.DEMO_ADMIN_EMAIL || 'admin@greenlab.example',
     passwordHash: demoPasswordHash,
-    role: 'admin'
+    role: 'admin',
+    isDemo: true,
+    totpEnabled: false,
+    totpSecret: null,
+    lastTotpCounter: -1,
+    recoveryCodeHashes: [],
+    createdAt: new Date().toISOString(),
+    lastLoginAt: null
   },
   {
     id: 2,
     name: 'Demo Lab Assistant',
     email: process.env.DEMO_ASSISTANT_EMAIL || 'assistant@greenlab.example',
     passwordHash: demoPasswordHash,
-    role: 'lab_assistant'
+    role: 'lab_assistant',
+    isDemo: true,
+    totpEnabled: false,
+    totpSecret: null,
+    lastTotpCounter: -1,
+    recoveryCodeHashes: [],
+    createdAt: new Date().toISOString(),
+    lastLoginAt: null
   },
   {
     id: 3,
     name: 'Demo Student Observer',
     email: process.env.DEMO_STUDENT_EMAIL || 'student@greenlab.example',
     passwordHash: demoPasswordHash,
-    role: 'student'
+    role: 'student',
+    isDemo: true,
+    totpEnabled: false,
+    totpSecret: null,
+    lastTotpCounter: -1,
+    recoveryCodeHashes: [],
+    createdAt: new Date().toISOString(),
+    lastLoginAt: null
   }
 ];
+
+export const authAuditLogs = [];
+
+export function recordAuditEvent({ userId = 0, email = '', action, status = 'info', ip = 'local' }) {
+  authAuditLogs.unshift({
+    id: authAuditLogs.length + 1,
+    userId,
+    email: String(email || ''),
+    action: String(action || ''),
+    status,
+    ip: String(ip || 'local'),
+    timestamp: new Date().toISOString()
+  });
+  if (authAuditLogs.length > 60) {
+    authAuditLogs.length = 60;
+  }
+}
+
+export function isFirstRunAdminSetupAvailable() {
+  if (demoPasswordLoginEnabled) return false;
+  if (adminClaimState.claimed) return false;
+  const adminUser = users.find((u) => u.role === 'admin');
+  return Boolean(adminUser && !adminUser.passwordHash);
+}
+
+export function claimAdminPassword(plainPassword) {
+  if (!isFirstRunAdminSetupAvailable()) {
+    return null;
+  }
+  const adminUser = users.find((u) => u.role === 'admin');
+  if (!adminUser) return null;
+  adminUser.passwordHash = bcrypt.hashSync(String(plainPassword), 10);
+  adminClaimState.claimed = true;
+  adminClaimState.claimedAt = new Date().toISOString();
+  return adminUser;
+}
+
+export function isPasswordLoginAvailable() {
+  return demoPasswordLoginEnabled || users.some((u) => Boolean(u.passwordHash));
+}
+
+export function findUserByEmail(email) {
+  const normalized = String(email || '').trim().toLowerCase();
+  return users.find((u) => u.email.toLowerCase() === normalized) || null;
+}
+
+export function findUserById(id) {
+  const num = Number(id);
+  return users.find((u) => u.id === num) || null;
+}
+
+export function createStudentAccount({ name, email, password }) {
+  const normalizedEmail = String(email || '').trim().toLowerCase();
+  if (findUserByEmail(normalizedEmail)) {
+    return { error: 'An account with this email already exists.' };
+  }
+  const maxId = users.reduce((max, u) => Math.max(max, u.id), 0);
+  const newUser = {
+    id: maxId + 1,
+    name: String(name || '').trim().slice(0, 60),
+    email: normalizedEmail,
+    passwordHash: bcrypt.hashSync(String(password), 10),
+    role: 'student',
+    isDemo: false,
+    totpEnabled: false,
+    totpSecret: null,
+    lastTotpCounter: -1,
+    recoveryCodeHashes: [],
+    createdAt: new Date().toISOString(),
+    lastLoginAt: new Date().toISOString()
+  };
+  users.push(newUser);
+  return { user: newUser };
+}
+
+export function verifyUserPassword(user, plainPassword) {
+  if (!user || !user.passwordHash) return false;
+  return bcrypt.compareSync(String(plainPassword || ''), user.passwordHash);
+}
+
+export function sanitizeSessionUser(user) {
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    isDemo: Boolean(user.isDemo),
+    totpEnabled: Boolean(user.totpEnabled),
+    hasPassword: Boolean(user.passwordHash),
+    lastLoginAt: user.lastLoginAt || null
+  };
+}
 
 function seedComputers() {
   const list = [];

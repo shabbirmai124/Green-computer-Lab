@@ -179,7 +179,11 @@ class LabSimulator {
     openPCDetails(pcId) {
         const pc = this.computers.find(p => p.id === pcId);
         if (!pc) return;
-        alert(`🖥️ ${pc.name} (${pc.lab})\nStatus: ${pc.status.toUpperCase()}\nPower Draw: ${pc.status === 'active' ? pc.power_rating : (pc.status === 'idle' ? 95 : (pc.status==='sleep'? 10 : 0))} Watts\nCPU Usage: ${pc.cpuUsage}%\nIdle Time: ${pc.idleMinutes} minutes`);
+        const watt = pc.status === 'active' ? pc.power_rating : (pc.status === 'idle' ? 95 : (pc.status === 'sleep' ? 10 : 0));
+        const msg = `${pc.name} (${pc.lab})\nStatus: ${pc.status.toUpperCase()}\nPower Draw: ${watt} Watts\nCPU Usage: ${pc.cpuUsage}%\nIdle Time: ${pc.idleMinutes} minutes`;
+        if (window.showGreenLabToast) {
+            window.showGreenLabToast(msg);
+        }
     }
 }
 

@@ -1,0 +1,22 @@
+{
+  "name": "green-computer-lab",
+  "version": "1.0.0",
+  "description": "Green Computer Lab Power Usage Analysis System (migrated from PHP/MySQL/Python to Express + EJS)",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node --check server.js && node --check data/store.js",
+    "lint": "node --check server.js && node --check data/store.js && node --check assets/js/energy.js && node --check assets/js/policy.js && node --check assets/js/simulator.js && node --check assets/js/charts.js && node --check assets/js/animation.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "ejs": "^7.0.2",
+    "express": "^5.3.0",
+    "express-session": "^1.19.0"
+  }
+}

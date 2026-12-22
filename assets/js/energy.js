@@ -77,8 +77,11 @@ const EnergyEngine = {
         computers.forEach(pc => {
             const status = pc.status || 'shutdown';
             counts[status] = (counts[status] || 0) + 1;
-            const watt = pc.power_rating || this.defaults.powerRatings[status] || 0;
-            totalWatts += (status === 'shutdown') ? 0 : watt;
+            let watt = 0;
+            if (status === 'active') watt = pc.power_rating || this.defaults.powerRatings.active;
+            else if (status === 'idle') watt = this.defaults.powerRatings.idle;
+            else if (status === 'sleep') watt = this.defaults.powerRatings.sleep;
+            totalWatts += watt;
         });
 
         const totalKWh = (totalWatts * hours) / 1000;
@@ -108,3 +111,5 @@ const EnergyEngine = {
         };
     }
 };
+
+window.EnergyEngine = EnergyEngine;

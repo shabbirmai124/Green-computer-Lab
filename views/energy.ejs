@@ -1,7 +1,4 @@
-<?php
-// energy.php
-require_once __DIR__ . '/includes/header.php';
-?>
+<%- include('partials/header') %>
 
 <!-- Page Header -->
 <div class="d-flex align-items-center justify-content-between mb-4">
@@ -101,14 +98,14 @@ require_once __DIR__ . '/includes/header.php';
                     <label class="form-label" style="font-size:0.78rem; color:var(--text-muted);">
                         <i class="fa-solid fa-bangladeshi-taka-sign me-1"></i> Electricity Rate (BDT/kWh)
                     </label>
-                    <input type="number" id="inputRate" class="form-control" value="12.00" step="0.5" oninput="calcMath()"
+                    <input type="number" id="inputRate" class="form-control" value="<%= settings.electricity_rate.toFixed(2) %>" step="0.5" oninput="calcMath()"
                            style="background:var(--bg-card); color:var(--text-primary); border:1px solid var(--border-color); font-size:0.85rem;">
                 </div>
                 <div class="col-6">
                     <label class="form-label" style="font-size:0.78rem; color:var(--text-muted);">
                         <i class="fa-solid fa-cloud me-1"></i> Emission Factor (kg CO<sub>2</sub>/kWh)
                     </label>
-                    <input type="number" id="inputEF" class="form-control" value="0.55" step="0.05" oninput="calcMath()"
+                    <input type="number" id="inputEF" class="form-control" value="<%= settings.emission_factor.toFixed(2) %>" step="0.05" oninput="calcMath()"
                            style="background:var(--bg-card); color:var(--text-primary); border:1px solid var(--border-color); font-size:0.85rem;">
                 </div>
             </div>
@@ -179,11 +176,11 @@ require_once __DIR__ . '/includes/header.php';
 
 <script>
 function calcMath() {
-    const n = parseFloat(document.getElementById('inputN').value);
-    const p = parseFloat(document.getElementById('inputP').value);
-    const t = parseFloat(document.getElementById('inputT').value);
-    const rate = parseFloat(document.getElementById('inputRate').value);
-    const ef = parseFloat(document.getElementById('inputEF').value);
+    const n = parseFloat(document.getElementById('inputN').value) || 0;
+    const p = parseFloat(document.getElementById('inputP').value) || 0;
+    const t = parseFloat(document.getElementById('inputT').value) || 0;
+    const rate = parseFloat(document.getElementById('inputRate').value) || 0;
+    const ef = parseFloat(document.getElementById('inputEF').value) || 0;
 
     document.getElementById('sliderNVal').innerText = n + ' PCs';
     document.getElementById('sliderPVal').innerText = p + ' W';
@@ -197,11 +194,11 @@ function calcMath() {
     document.getElementById('outCost').innerText = cost.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' BDT';
     document.getElementById('outCO2').innerHTML = co2.toFixed(2) + ' kg CO<sub>2</sub>';
 
-    // Update formula breakdowns
     document.getElementById('outEnergyFormula').innerHTML = 'E = (' + n + ' &times; ' + p + 'W &times; ' + t + 'h) / 1000';
     document.getElementById('outCostFormula').innerHTML = 'Cost = ' + e.toFixed(2) + ' kWh &times; ' + rate.toFixed(2) + ' BDT/kWh';
     document.getElementById('outCO2Formula').innerHTML = 'CO&#8322; = ' + e.toFixed(2) + ' kWh &times; ' + ef.toFixed(2) + ' kg CO&#8322;/kWh';
 }
+document.addEventListener('DOMContentLoaded', calcMath);
 </script>
 
-<?php require_once __DIR__ . '/includes/footer.php'; ?>
+<%- include('partials/footer') %>

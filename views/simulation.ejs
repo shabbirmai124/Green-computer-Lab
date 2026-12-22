@@ -1,7 +1,4 @@
-<?php
-// simulation.php — Interactive Scenario Simulator
-require_once __DIR__ . '/includes/header.php';
-?>
+<%- include('partials/header') %>
 
 <div class="mb-4">
     <h2 class="fw-bold mb-0" style="font-size:1.35rem; letter-spacing:-0.02em;">Interactive Scenario Simulator</h2>
@@ -20,7 +17,7 @@ require_once __DIR__ . '/includes/header.php';
 
             <div class="mb-3">
                 <label class="form-label" style="font-size:0.78rem; color:var(--text-muted);">Active Power Rating (Watts)</label>
-                <input type="number" id="simPower" class="form-control bg-dark text-light border-secondary" style="font-size:0.85rem;" value="180" min="50" max="400" oninput="runScenario()">
+                <input type="number" id="simPower" class="form-control bg-dark text-light border-secondary" style="font-size:0.85rem;" value="<%= settings.active_power_rating %>" min="50" max="400" oninput="runScenario()">
             </div>
 
             <div class="mb-3">
@@ -88,22 +85,26 @@ require_once __DIR__ . '/includes/header.php';
 </div>
 
 <script>
+const SIM_RATE = <%= settings.electricity_rate %>;
+const SIM_EF = <%= settings.emission_factor %>;
+
 function runScenario() {
     const pcs = parseFloat(document.getElementById('simPCs').value) || 50;
     const power = parseFloat(document.getElementById('simPower').value) || 180;
     const hours = parseFloat(document.getElementById('simHours').value) || 12;
-    const savingRatio = parseFloat(document.getElementById('simPolicy').value);
+    const savingRatio = parseFloat(document.getElementById('simPolicy').value) || 0;
 
     const baseKWhDaily = (pcs * power * hours) / 1000;
     const optKWhDaily = baseKWhDaily * (1 - savingRatio);
-    const dailyCostSavings = (baseKWhDaily - optKWhDaily) * 12.00;
-    const annualCO2Tons = ((baseKWhDaily - optKWhDaily) * 0.55 * 365) / 1000;
+    const dailyCostSavings = (baseKWhDaily - optKWhDaily) * SIM_RATE;
+    const annualCO2Tons = ((baseKWhDaily - optKWhDaily) * SIM_EF * 365) / 1000;
 
     document.getElementById('resBaseKWh').innerText = baseKWhDaily.toFixed(2) + ' kWh';
     document.getElementById('resOptKWh').innerText = optKWhDaily.toFixed(2) + ' kWh';
     document.getElementById('resCostSav').innerText = dailyCostSavings.toFixed(2) + ' BDT';
     document.getElementById('resCO2Sav').innerText = annualCO2Tons.toFixed(2) + ' Tons';
 }
+document.addEventListener('DOMContentLoaded', runScenario);
 </script>
 
-<?php require_once __DIR__ . '/includes/footer.php'; ?>
+<%- include('partials/footer') %>

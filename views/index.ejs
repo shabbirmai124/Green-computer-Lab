@@ -1,7 +1,4 @@
-<?php
-// index.php — Introduction & Problem Statement
-require_once __DIR__ . '/includes/header.php';
-?>
+<%- include('partials/header') %>
 
 <!-- Hero Banner with Real Tech Image -->
 <div class="glass-card mb-4 p-0 overflow-hidden" style="border:1px solid rgba(255,255,255,0.08); background:linear-gradient(135deg, #111111 0%, #1a1a1a 100%);">
@@ -19,8 +16,8 @@ require_once __DIR__ . '/includes/header.php';
                 university computer lab power waste and carbon emissions.
             </p>
             <div class="mt-4 d-flex gap-2">
-                <a href="dashboard.php" class="btn-eco"><i class="fa-solid fa-gauge-high me-1"></i> Open Dashboard</a>
-                <a href="live_lab.php" class="btn btn-outline-light btn-sm rounded-pill px-3" style="font-size:0.85rem;"><i class="fa-solid fa-server me-1"></i> View 50-PC Lab</a>
+                <a href="/dashboard.php" class="btn-eco"><i class="fa-solid fa-gauge-high me-1"></i> Open Dashboard</a>
+                <a href="/live_lab.php" class="btn btn-outline-light btn-sm rounded-pill px-3" style="font-size:0.85rem;"><i class="fa-solid fa-server me-1"></i> View 50-PC Lab</a>
             </div>
         </div>
         <div class="col-lg-5 d-none d-lg-block">
@@ -30,7 +27,7 @@ require_once __DIR__ . '/includes/header.php';
 </div>
 
 <!-- Project Questions (a through g) -->
-<div class="section-title">Project Requirements & Question Mapping</div>
+<div class="section-title">Project Requirements &amp; Question Mapping</div>
 
 <div class="row g-3 mb-4">
     <div class="col-md-6 col-lg-4">
@@ -38,7 +35,7 @@ require_once __DIR__ . '/includes/header.php';
             <div class="d-flex align-items-center gap-2 mb-2">
                 <div class="metric-icon-box"><i class="fa-solid fa-desktop"></i></div>
                 <div>
-                    <h6 class="mb-0 fw-bold" style="font-size:0.9rem;">a) Lab Capacity & Rating</h6>
+                    <h6 class="mb-0 fw-bold" style="font-size:0.9rem;">a) Lab Capacity &amp; Rating</h6>
                     <span style="font-size:0.68rem; color:var(--text-muted);">Problem Identification</span>
                 </div>
             </div>
@@ -103,7 +100,7 @@ require_once __DIR__ . '/includes/header.php';
             <div class="d-flex align-items-center gap-2 mb-2">
                 <div class="metric-icon-box rose"><i class="fa-solid fa-chart-pie"></i></div>
                 <div>
-                    <h6 class="mb-0 fw-bold" style="font-size:0.9rem;">e) Data Analytics & ML</h6>
+                    <h6 class="mb-0 fw-bold" style="font-size:0.9rem;">e) Data Analytics &amp; ML</h6>
                     <span style="font-size:0.68rem; color:var(--text-muted);">Python Engine</span>
                 </div>
             </div>
@@ -119,7 +116,7 @@ require_once __DIR__ . '/includes/header.php';
             <div class="d-flex align-items-center gap-2 mb-2">
                 <div class="metric-icon-box"><i class="fa-solid fa-triangle-exclamation"></i></div>
                 <div>
-                    <h6 class="mb-0 fw-bold" style="font-size:0.9rem;">g) Constraints & Risks</h6>
+                    <h6 class="mb-0 fw-bold" style="font-size:0.9rem;">g) Constraints &amp; Risks</h6>
                     <span style="font-size:0.68rem; color:var(--text-muted);">Deployment Issues</span>
                 </div>
             </div>
@@ -165,7 +162,7 @@ require_once __DIR__ . '/includes/header.php';
 </div>
 
 <!-- Real-World Web Image Grid -->
-<div class="section-title">Real System Environment & Infrastructure</div>
+<div class="section-title">Real System Environment &amp; Infrastructure</div>
 <div class="row g-3 mb-4">
     <div class="col-md-6">
         <div class="web-image-card">
@@ -180,11 +177,11 @@ require_once __DIR__ . '/includes/header.php';
         <div class="web-image-card">
             <img src="https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=1000&q=80" alt="Green Data Center Grid">
             <div class="card-body">
-                <h6 class="fw-bold mb-1" style="font-size:0.88rem;">Intelligent Power Grid & Sensing</h6>
+                <h6 class="fw-bold mb-1" style="font-size:0.88rem;">Intelligent Power Grid &amp; Sensing</h6>
                 <p class="text-secondary mb-0" style="font-size:0.8rem;">Integrates real-time telemetry sensing, Python predictive analytics, and automated policy enforcement.</p>
             </div>
         </div>
     </div>
 </div>
 
-<?php require_once __DIR__ . '/includes/footer.php'; ?>
+<%- include('partials/footer') %>

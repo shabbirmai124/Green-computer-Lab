@@ -73,3 +73,5 @@ const PolicyEngine = {
         return recs;
     }
 };
+
+window.PolicyEngine = PolicyEngine;

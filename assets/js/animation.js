@@ -37,3 +37,13 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 100 * index);
     });
 });
+
+window.showGreenLabToast = function (message) {
+    const toastEl = document.getElementById('greenLabToast');
+    const bodyEl = document.getElementById('greenLabToastBody');
+    if (toastEl && bodyEl && window.bootstrap && window.bootstrap.Toast) {
+        bodyEl.textContent = message;
+        const toast = window.bootstrap.Toast.getOrCreateInstance(toastEl, { delay: 4500 });
+        toast.show();
+    }
+};

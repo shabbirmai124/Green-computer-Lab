@@ -1,14 +1,11 @@
-<?php
-// dashboard.php — Command Center Telemetry Dashboard
-require_once __DIR__ . '/includes/header.php';
-?>
+<%- include('partials/header') %>
 
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
     <div>
         <h2 class="fw-bold mb-0" style="font-size:1.35rem; letter-spacing:-0.02em;">Telemetry Command Center</h2>
         <p class="text-secondary mb-0" style="font-size:0.8rem;">Real-time power monitoring, analytics overview, and policy effectiveness</p>
     </div>
-    <a href="live_lab.php" class="btn-eco"><i class="fa-solid fa-server me-1"></i> View 50-PC Grid</a>
+    <a href="/live_lab.php" class="btn-eco"><i class="fa-solid fa-server me-1"></i> View 50-PC Grid</a>
 </div>
 
 <!-- KPI Metric Cards -->
@@ -168,4 +165,4 @@ require_once __DIR__ . '/includes/header.php';
     </div>
 </div>
 
-<?php require_once __DIR__ . '/includes/footer.php'; ?>
+<%- include('partials/footer') %>

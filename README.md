@@ -145,13 +145,13 @@ http://localhost/
 
 ---
 
-## 🔐 Demo Login Credentials
+## 🔐 Demo Mode & Sandbox Access
 
-| Role | Email | Password | Access Level |
-| :--- | :--- | :--- | :--- |
-| **System Admin** | `admin@ewu.edu.bd` | `password123` | Full Control & Settings Modification |
-| **Lab Assistant** | `assistant@ewu.edu.bd` | `password123` | Telemetry Monitoring & Policy Application |
-| **Student Observer** | `student@ewu.edu.bd` | `password123` | Read-only Dashboard & Simulation View |
+This application runs in an **isolated in-memory sandbox** with synthetic workstation data (`PC-1` through `PC-50`). No external services, real databases, or real university accounts are connected.
+
+- **Hardcoded demo passwords have been disabled** so no credential can be reused on any real service or expose real data.
+- Use the one-click **Demo Role** buttons on `/login` (`admin`, `lab_assistant`, or `student`) to explore the interface safely with simulated data.
+- Optionally, to enable form-based login locally, set `DEMO_PASSWORD` (and optional `DEMO_*_EMAIL` using reserved `.example` addresses) in your local environment. Do **not** use real personal or institutional credentials.
 
 ---
 

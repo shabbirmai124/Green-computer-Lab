@@ -1,75 +1,56 @@
-<?php
-// settings.php — Admin Configuration
-require_once __DIR__ . '/includes/header.php';
-require_once __DIR__ . '/config/database.php';
-
-$msg = '';
-$pdo = getDBConnection();
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isAdmin()) {
-    $rate = (float)$_POST['electricity_rate'];
-    $ef = (float)$_POST['emission_factor'];
-    $sleep = (int)$_POST['sleep_timeout'];
-    $shutdown = (int)$_POST['shutdown_timeout'];
-    $policy = trim($_POST['active_policy']);
-    if ($pdo) {
-        try {
-            $stmt = $pdo->prepare("UPDATE admin_settings SET electricity_rate=?, emission_factor=?, sleep_timeout=?, shutdown_timeout=?, active_policy=? WHERE id=1");
-            $stmt->execute([$rate, $ef, $sleep, $shutdown, $policy]);
-            $msg = 'Settings saved to database successfully.';
-        } catch (Exception $e) { $msg = 'Updated (Demo Mode)'; }
-    } else { $msg = 'Settings saved locally (Demo Mode)'; }
-}
-?>
+<%- include('partials/header') %>
 
 <div class="mb-4">
     <h2 class="fw-bold mb-0" style="font-size:1.35rem; letter-spacing:-0.02em;">System Settings</h2>
     <p class="text-secondary mb-0" style="font-size:0.8rem;">Configure electricity constants, emission factors, and power management timeouts</p>
 </div>
 
-<?php if ($msg): ?>
-    <div class="alert alert-success py-2" style="font-size:0.82rem; border-radius:var(--radius-sm);"><?= htmlspecialchars($msg) ?></div>
-<?php endif; ?>
+<% if (typeof msg !== 'undefined' && msg) { %>
+    <div class="alert alert-success py-2" style="font-size:0.82rem; border-radius:var(--radius-sm);"><%= msg %></div>
+<% } %>
+<% if (typeof error !== 'undefined' && error) { %>
+    <div class="alert alert-danger py-2" style="font-size:0.82rem; border-radius:var(--radius-sm);"><%= error %></div>
+<% } %>
 
 <div class="row g-3">
     <div class="col-lg-7">
         <div class="glass-card">
             <div class="section-title">Configuration Parameters</div>
-            <form method="POST" action="settings.php">
+            <form method="POST" action="/settings.php">
                 <div class="row g-3 mb-3">
                     <div class="col-md-6">
                         <label class="form-label" style="font-size:0.78rem; color:var(--text-muted);"><i class="fa-solid fa-bangladeshi-taka-sign me-1"></i> Electricity Rate (BDT/kWh)</label>
-                        <input type="number" step="0.1" name="electricity_rate" class="form-control bg-dark text-light border-secondary" style="font-size:0.85rem;" value="12.00" required>
+                        <input type="number" step="0.1" name="electricity_rate" class="form-control bg-dark text-light border-secondary" style="font-size:0.85rem;" value="<%= settings.electricity_rate.toFixed(2) %>" required>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label" style="font-size:0.78rem; color:var(--text-muted);"><i class="fa-solid fa-smog me-1"></i> Emission Factor (kg CO₂/kWh)</label>
-                        <input type="number" step="0.01" name="emission_factor" class="form-control bg-dark text-light border-secondary" style="font-size:0.85rem;" value="0.55" required>
+                        <input type="number" step="0.01" name="emission_factor" class="form-control bg-dark text-light border-secondary" style="font-size:0.85rem;" value="<%= settings.emission_factor.toFixed(2) %>" required>
                     </div>
                 </div>
                 <div class="row g-3 mb-3">
                     <div class="col-md-6">
                         <label class="form-label" style="font-size:0.78rem; color:var(--text-muted);"><i class="fa-solid fa-moon me-1"></i> Sleep Timeout (min idle)</label>
-                        <input type="number" name="sleep_timeout" class="form-control bg-dark text-light border-secondary" style="font-size:0.85rem;" value="20" required>
+                        <input type="number" name="sleep_timeout" class="form-control bg-dark text-light border-secondary" style="font-size:0.85rem;" value="<%= settings.sleep_timeout %>" required>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label" style="font-size:0.78rem; color:var(--text-muted);"><i class="fa-solid fa-power-off me-1"></i> Shutdown Timeout (min idle)</label>
-                        <input type="number" name="shutdown_timeout" class="form-control bg-dark text-light border-secondary" style="font-size:0.85rem;" value="90" required>
+                        <input type="number" name="shutdown_timeout" class="form-control bg-dark text-light border-secondary" style="font-size:0.85rem;" value="<%= settings.shutdown_timeout %>" required>
                     </div>
                 </div>
                 <div class="mb-4">
                     <label class="form-label" style="font-size:0.78rem; color:var(--text-muted);"><i class="fa-solid fa-shield-halved me-1"></i> Active Global Power Policy</label>
                     <select name="active_policy" class="form-select bg-dark text-light border-secondary" style="font-size:0.85rem;">
-                        <option value="Sleep After 20 Minutes">Sleep After 20 Minutes (Recommended)</option>
-                        <option value="Hibernate After 15 Minutes">Hibernate After 15 Minutes (Aggressive)</option>
-                        <option value="Night Auto-Shutdown">Night & Weekend Auto-Shutdown</option>
-                        <option value="Never Sleep">Never Sleep (Unoptimized Baseline)</option>
+                        <option value="Sleep After 20 Minutes" <%= settings.active_policy === 'Sleep After 20 Minutes' ? 'selected' : '' %>>Sleep After 20 Minutes (Recommended)</option>
+                        <option value="Hibernate After 15 Minutes" <%= settings.active_policy === 'Hibernate After 15 Minutes' ? 'selected' : '' %>>Hibernate After 15 Minutes (Aggressive)</option>
+                        <option value="Night Auto-Shutdown" <%= settings.active_policy === 'Night Auto-Shutdown' ? 'selected' : '' %>>Night &amp; Weekend Auto-Shutdown</option>
+                        <option value="Never Sleep" <%= settings.active_policy === 'Never Sleep' ? 'selected' : '' %>>Never Sleep (Unoptimized Baseline)</option>
                     </select>
                 </div>
-                <?php if (isAdmin()): ?>
+                <% if (isAdmin) { %>
                     <button type="submit" class="btn-eco py-2 px-4"><i class="fa-solid fa-floppy-disk me-1"></i> Save Configuration</button>
-                <?php else: ?>
-                    <div class="alert alert-warning py-2 mb-0" style="font-size:0.82rem;"><i class="fa-solid fa-lock me-1"></i> Admin privilege required. Log in as Admin to modify settings.</div>
-                <?php endif; ?>
+                <% } else { %>
+                    <div class="alert alert-warning py-2 mb-0" style="font-size:0.82rem;"><i class="fa-solid fa-lock me-1"></i> Admin privilege required. Select Demo Administrator on the <a href="/login.php">Sandbox Login</a> page to modify settings.</div>
+                <% } %>
             </form>
         </div>
     </div>
@@ -91,4 +72,4 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isAdmin()) {
     </div>
 </div>
 
-<?php require_once __DIR__ . '/includes/footer.php'; ?>
+<%- include('partials/footer') %>
